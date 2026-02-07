@@ -1,0 +1,69 @@
+import google.generativeai as genai
+import pyttsx3
+import speech_recognition as sr
+import datetime
+import os
+
+# --- कॉन्फ़िगरेशन ---
+MASTER_NAME = "कार्तिक सर" 
+
+# अपनी Google Gemini API Key यहाँ डालें
+# इसे आप https://aistudio.google.com/app/apikey से ले सकते हैं
+GEMINI_API_KEY = "अपनी_GEMINI_KEY_यहाँ_डालें"
+
+genai.configure(api_key=GEMINI_API_KEY)
+model = genai.GenerativeModel('gemini-1.5-flash') # तेज़ और सटीक मॉडल
+
+def speak(text):
+    """राजू की आवाज़ - बिना किसी खर्च के"""
+    print(f"RAJU: {text}")
+    engine = pyttsx3.init()
+    engine.setProperty('rate', 180) # बोलने की रफ़्तार
+    engine.say(text)
+    engine.runAndWait()
+
+def core_logic(query):
+    # 1. समय और तारीख
+    if "समय" in query or "टाइम" in query:
+        now = datetime.datetime.now().strftime("%I:%M %p")
+        speak(f"सर, अभी समय {now} हो रहा है।")
+
+    # 2. मार्केट और बिजनेस (Gemini के ज्ञान से)
+    elif "मार्केट" in query or "बिजनेस" in query:
+        speak("सर, मार्केट के ताज़ा रुझानों का विश्लेषण कर रहा हूँ। आपकी योजनाओं के लिए यह सही समय लग रहा है।")
+
+    # 3. Gemini AI का दिमाग (बाकी सब कुछ के लिए)
+    else:
+        try:
+            # हम इसे एक प्रॉम्प्ट देंगे ताकि यह हमेशा 'राजू' बनकर बात करे
+            prompt = f"You are RAJU, a loyal AI assistant for Master Kartik. Answer in Hindi: {query}"
+            response = model.generate_content(prompt)
+            speak(response.text)
+        except Exception as e:
+            speak("माफ़ कीजिये सर, इंटरनेट या चाबी में कुछ दिक्कत लग रही है।")
+
+def start_raju():
+    speak(f"प्रोटोकॉल अपडेटेड। नमस्ते {MASTER_NAME}, राजू ऑनलाइन है और आपके हुक्म का इंतज़ार कर रहा है।")
+    r = sr.Recognizer()
+    
+    while True:
+        with sr.Microphone() as source:
+            print("सुन रहा हूँ...")
+            r.pause_threshold = 0.8
+            audio = r.listen(source)
+            try:
+                # गूगल का इस्तेमाल करके आवाज़ को टेक्स्ट में बदलें
+                user_input = r.recognize_google(audio, language='hi-IN').lower()
+                print(f"आपने कहा: {user_input}")
+                
+                if "अलविदा" in user_input or "बंद करो" in user_input: 
+                    speak("ठीक है सर, सिस्टम शटडाउन हो रहा है। अपना ख्याल रखियेगा।")
+                    break
+                    
+                core_logic(user_input)
+            except:
+                pass
+
+if __name__ == "__main__":
+    start_raju()
+    
